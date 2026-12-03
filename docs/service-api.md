@@ -117,3 +117,40 @@ The important fields are:
 ## Stop
 
 `POST /session/stop` should stop the active session and may send a `session.stopped` SSE event.
+
+## Streaming Protocol
+
+When `Engine` is `Local Service (streaming)`, the module does not use the endpoints above. It opens one WebSocket to `/stream` on the service URL (`http://` becomes `ws://`, `https://` becomes `wss://`) and keeps it open for the whole recording.
+
+### Client to service
+
+The first message is JSON:
+
+```json
+{
+  "type": "session.start",
+  "engine": "default",
+  "language": "en-US",
+  "prompt": "optional phrase hints",
+  "sampleRate": 24000,
+  "format": "pcm16"
+}
+```
+
+After that the module sends binary frames: raw PCM, 16-bit signed little-endian, mono, 24000 Hz, about 100 ms (4800 bytes) per frame, without any container or header. Audio flows continuously, including silence; the service is responsible for detecting phrase boundaries.
+
+When the GM presses `Stop`, the module sends `{"type": "session.stop"}`, waits up to three seconds for `session.stopped` and closes the socket.
+
+### Service to client
+
+Every message is a JSON text frame with a `type`:
+
+- `session.started`: the service is ready to receive audio. The module waits for this before it reports `listening`.
+- `transcript.partial`: `{ "type": "transcript.partial", "text": "words recognized so far" }`. The text replaces the previous partial text of the current phrase. It is shown in the overlay but is not broadcast, journaled or added to the log.
+- `transcript.final`: same shape as the SSE event, `text` required, `seq`, `engine`, `meta` and `ts` optional. Handled exactly like a segment-mode final line.
+- `transcript.update`: `{ "type": "transcript.update", "seq": 3, "text": "better text" }`. Optional. Replaces the text of the final line with that `seq`, for example after re-transcribing the phrase with a more accurate model. Also applied to the raw journal and broadcast to players.
+- `error`: `{ "type": "error", "error": "message" }`.
+- `status`: optional, `{ "type": "status", "status": "speech" | "silence" | "reconnecting" }`.
+- `session.stopped`: sent after `session.stop`, before the service closes the socket.
+
+If the socket closes while the GM is still recording, the module reconnects (up to ten attempts with a short backoff) and sends `session.start` again on the new connection.

@@ -134,21 +134,58 @@
   overflow-wrap: anywhere;
 }
 
-#live-transcript .lt-log {
-  width: 100%;
-  min-height: 112px;
-  max-height: 220px;
-  resize: vertical;
-  padding: 7px 8px;
-  color: #f7f1e6;
-  background: rgba(7, 8, 10, 0.55);
-  border: 1px solid rgba(235, 210, 160, 0.18);
-  border-radius: 4px;
-  font-family: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12px;
-  line-height: 1.35;
+/* streaming engine: words still being recognized, replaced by the final line */
+#live-transcript .lt-text.lt-partial {
+  color: #d9d2c4;
+  font-style: italic;
+}
+
+#live-transcript .lt-lines {
+  margin: 0;
+  padding: 4px 0 0;
+  max-height: 240px;
+  overflow-y: auto;
+  list-style: none;
   pointer-events: auto;
   user-select: text;
+}
+
+#live-transcript .lt-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 3px 4px;
+  border-top: 1px solid rgba(235, 210, 160, 0.12);
+  font-size: 13px;
+  line-height: 1.35;
+  color: #f7f1e6;
+}
+
+#live-transcript .lt-line-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#live-transcript .lt-line-sent .lt-line-text {
+  color: #a79f91;
+}
+
+#live-transcript .lt-line-copy,
+#live-transcript .lt-line-send {
+  flex: 0 0 auto;
+  min-width: 26px;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+#live-transcript .lt-line-copy:hover,
+#live-transcript .lt-line-send:hover {
+  color: #ffd98a;
 }
 
 .lt-chat {

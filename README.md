@@ -1,15 +1,16 @@
 # Live Transcript
 
-Live Transcript is a small Foundry VTT module for showing live GM speech captions in-game. It is intentionally limited to transcription, transcript editing/copying, player broadcast, and optional raw transcript journaling.
+Live Transcript is a small Foundry VTT module for showing live GM speech captions in-game. It is intentionally limited to transcription, handing lines to a chat command, player broadcast, and optional raw transcript journaling.
 
 It does not include an AI assistant, prompt button, model router, or campaign-specific integration.
 
 ## Features
 
-- GM-only microphone capture controls: `Start`, `Stop`, and `Copy`.
+- GM-only microphone capture controls: `Start` and `Stop`. Recording starts only on request, never when the world loads.
+- Recording stops automatically after 10 minutes without recognized speech and releases the microphone. Partial and final speech results reset the timer; reconnects and corrections do not. Press `Start` to resume.
 - Browser speech recognition mode for low-latency captions in Chrome/Edge.
-- Optional local transcription service mode for external engines.
-- Editable GM transcript text area.
+- Optional local transcription service mode for external engines, as audio segments or as a continuous WebSocket stream with live partial captions.
+- GM transcript as a list of lines; the copy button copies the plain transcript text to the clipboard, while the arrow next to a line puts it into the chat input (prefixed with a configurable command such as `/ai` for GM Assistant) without sending, so several lines can be collected and edited before they go to an assistant.
 - Optional broadcast of final transcript lines to players through Foundry sockets.
 - Optional raw transcript Journal entry for post-session summaries.
 - Draggable overlay with saved client-side position. The default position is left center.
@@ -60,13 +61,17 @@ Players do not need access to the service. The GM browser sends audio to the ser
 
 For online services, do not put provider API keys in Foundry settings. Use a small backend bridge with HTTPS and CORS enabled, then point `Service URL` at that bridge.
 
-See [Service API](docs/service-api.md) for the bridge protocol.
+### Streaming mode
+
+`Local Service (streaming)` keeps one WebSocket open to the bridge and streams the microphone continuously instead of sending short recordings. The bridge sends words back while you are still speaking (shown in italics) and a final line once the phrase ends, so captions are faster and words are not cut at segment boundaries. A bridge may later replace a line with a more accurate transcription of the same phrase (`transcript.update`). Use it with a bridge that implements the `/stream` endpoint, for example one backed by a realtime speech-to-text model.
+
+See [Service API](docs/service-api.md) for both bridge protocols.
 
 ## Raw Transcript Journal
 
 When `Save raw transcript` is enabled, the GM client writes final ASR lines to a GM-owned Journal named `Live Transcript Raw`. Each recording session gets its own page with timestamps, scene name, engine, and raw text.
 
-Manual edits in the overlay text area do not change the raw Journal transcript.
+Lines edited in the chat input after the arrow button do not change the raw Journal transcript.
 
 ## License
 
